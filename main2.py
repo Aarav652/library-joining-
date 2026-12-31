@@ -26,7 +26,7 @@ ist = pytz.timezone("Asia/Kolkata")
 now = datetime.now(ist)
 today_date = now.date()
 
-# Check fee due dates against today's date
+# Check fee due dates against today's date (tracks exact row number)
 def check_fee_notifications(sheet, current_date):
     all_rows = sheet.get_all_values()
     if len(all_rows) <= 1:
@@ -35,9 +35,11 @@ def check_fee_notifications(sheet, current_date):
     due_today = []
     overdue = []
 
-    for row in all_rows[1:]:
+    # enumerate(..., start=2) gives the exact 1-based row index in Google Sheets
+    for row_idx, row in enumerate(all_rows[1:], start=2):
         if len(row) >= 4 and row[0].strip() and row[3].strip():
             student_info = {
+                "row_idx": row_idx,
                 "name": row[0].strip(),
                 "joining_date": row[1].strip(),
                 "months_paid": row[2].strip(),
@@ -54,7 +56,7 @@ def check_fee_notifications(sheet, current_date):
 
     return due_today, overdue
 
-# PDF Conversion Function (Exports entire sheet without resetting)
+# PDF Conversion Function
 def convert_sheet_to_pdf(sheet):
     all_rows = sheet.get_all_values()
     if not all_rows:
@@ -116,7 +118,7 @@ if enter_password == owner_password:
 
     st.subheader("🔔 Student Fee Notifications")
     if not due_today_list and not overdue_list:
-        st.info("No fee payments due today or overdue.")
+        st.info("No active fee notifications.")
     else:
         for s in due_today_list:
             st.warning(
@@ -126,7 +128,9 @@ if enter_password == owner_password:
                 f"* **Fee Paid For:** {s['months_paid']} month(s)\n"
                 f"* **Re-Submit Date:** {s['due_date']}"
             )
-            st.toast(f"Fee Due Today: {s['name']}", icon="🔔")
+            if st.button("🗑️ Remove (Paid)", key=f"rem_due_{s['row_idx']}", use_container_width=True):
+                work_sheet.delete_rows(s["row_idx"])
+                st.rerun()
 
         for s in overdue_list:
             st.error(
@@ -136,6 +140,9 @@ if enter_password == owner_password:
                 f"* **Fee Paid For:** {s['months_paid']} month(s)\n"
                 f"* **Re-Submit Date:** {s['due_date']}"
             )
+            if st.button("🗑️ Remove (Paid)", key=f"rem_ov_{s['row_idx']}", use_container_width=True):
+                work_sheet.delete_rows(s["row_idx"])
+                st.rerun()
 
     pdf = convert_sheet_to_pdf(work_sheet)
     if pdf:
