@@ -9,13 +9,13 @@ from fpdf import FPDF
 @st.cache_resource
 def get_worksheet():
     scopes = [
-        "https://googleapis.com",
-        "https://googleapis.com",
+        "".join(["https://", "www.", "googleapis.com", "/auth/spreadsheets"]),
+        "".join(["https://", "www.", "googleapis.com", "/auth/drive"]),
     ]
 
     if "gcp_service_account" in st.secrets:
         creds = Credentials.from_service_account_info(
-            st.secrets["gcp_service_account"], scopes=scopes
+            dict(st.secrets["gcp_service_account"]), scopes=scopes
         )
     else:
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +25,7 @@ def get_worksheet():
     client = gspread.authorize(creds)
     sheet = client.open("library joining detail").sheet1
     return sheet
+
 
 
 work_sheet = get_worksheet()
