@@ -8,18 +8,24 @@ from fpdf import FPDF
 
 @st.cache_resource
 def get_worksheet():
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    cred_path = os.path.join(base_dir, "credentials.json")
-
     scopes = [
-        "".join(["https://", "www.", "googleapis.com", "/auth/spreadsheets"]),
-        "".join(["https://", "www.", "googleapis.com", "/auth/drive"]),
+        "https://googleapis.com",
+        "https://googleapis.com",
     ]
 
-    creds = Credentials.from_service_account_file(cred_path, scopes=scopes)
+    if "gcp_service_account" in st.secrets:
+        creds = Credentials.from_service_account_info(
+            st.secrets["gcp_service_account"], scopes=scopes
+        )
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        cred_path = os.path.join(base_dir, "credentials.json")
+        creds = Credentials.from_service_account_file(cred_path, scopes=scopes)
+
     client = gspread.authorize(creds)
     sheet = client.open("library joining detail").sheet1
     return sheet
+
 
 work_sheet = get_worksheet()
 ist = pytz.timezone("Asia/Kolkata")
