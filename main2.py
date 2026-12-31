@@ -13,11 +13,14 @@ def get_worksheet():
         "".join(["https://", "www.", "googleapis.com", "/auth/drive"]),
     ]
 
-    if "gcp_service_account" in st.secrets:
-        creds_dict = dict(st.secrets["gcp_service_account"])
-        creds_dict["private_key"] = creds_dict["private_key"].replace("\\n", "\n")
-        creds = Credentials.from_service_account_info(creds_dict, scopes=scopes)
-    else:
+    try:
+        if "gcp_service_account" in st.secrets:
+            creds_dict = dict(st.secrets["gcp_service_account"])
+            creds_dict["private_key"] = creds_dict["private_key"].replace("\\n", "\n")
+            creds = Credentials.from_service_account_info(creds_dict, scopes=scopes)
+        else:
+            raise FileNotFoundError
+    except Exception:
         base_dir = os.path.dirname(os.path.abspath(__file__))
         cred_path = os.path.join(base_dir, "credentials.json")
         creds = Credentials.from_service_account_file(cred_path, scopes=scopes)
@@ -25,6 +28,7 @@ def get_worksheet():
     client = gspread.authorize(creds)
     sheet = client.open("library joining detail").sheet1
     return sheet
+
 
 
 
